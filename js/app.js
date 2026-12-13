@@ -50,11 +50,44 @@ async function initApp() {
     }
 }
 
+function showQuotaWarningNotice(message) {
+    let banner = document.getElementById('quota-warning-banner');
+    if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'quota-warning-banner';
+        banner.className = 'quota-warning-banner';
+        banner.setAttribute('role', 'status');
+        banner.setAttribute('aria-live', 'polite');
+
+        const textEl = document.createElement('span');
+        textEl.className = 'quota-warning-text';
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'quota-warning-close';
+        closeBtn.setAttribute('aria-label', '關閉配額警告');
+        closeBtn.textContent = '✕';
+        closeBtn.addEventListener('click', () => banner.remove());
+
+        banner.append(textEl, closeBtn);
+        const header = document.querySelector('header');
+        if (header && header.parentNode) {
+            header.insertAdjacentElement('afterend', banner);
+        } else {
+            document.body.prepend(banner);
+        }
+    }
+    const textEl = banner.querySelector('.quota-warning-text');
+    if (textEl) textEl.textContent = message;
+}
+
 function checkQuotaLimit(quota) {
     if (quota.isBlocked) {
         alert('⚠️ 警告：每日 API 使用量已達 90%，為了保護資料庫，暫時無法新增/修改行程。');
     } else if (quota.isWarning) {
-        console.warn('⚠️ 注意：API 使用量已達 80%');
+        const message = '⚠️ 注意：每日 API 使用量已達 80%，建議稍後匯出備份並避免頻繁重複操作。';
+        console.warn(message);
+        showQuotaWarningNotice(message);
     }
 }
 

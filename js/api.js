@@ -44,9 +44,18 @@ export const API = {
         return grouped;
     },
     async readLocalBackup() {
-        const text = localStorage.getItem('calendar_events_fallback');
-        if (text === null) return {};
-        return normalizeEvents(normalizeEventKeys(JSON.parse(text)), { strictLink: false });
+        try {
+            const text = localStorage.getItem('calendar_events_fallback');
+            if (text === null || text.trim() === '') return {};
+            const parsed = JSON.parse(text);
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                throw new Error('本機備份資料格式無效');
+            }
+            return normalizeEvents(normalizeEventKeys(parsed), { strictLink: false });
+        } catch (error) {
+            console.error('讀取本機備份失敗，已略過損毀資料：', error);
+            return {};
+        }
     },
     async readLegacyBackup() {
         const result = await legacy.fetchAllEvents();

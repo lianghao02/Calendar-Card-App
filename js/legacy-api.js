@@ -29,7 +29,13 @@ function ensureApiSuccess(data, fallbackMessage) {
  * 必須明確拋出 Error 並停止寫入，防止空物件覆寫損毀資料，保留手動救援機會。
  */
 function parseLocalStorageEvents() {
-    const rawData = localStorage.getItem(LOCAL_STORAGE_KEY);
+    let rawData;
+    try {
+        rawData = localStorage.getItem(LOCAL_STORAGE_KEY);
+    } catch (e) {
+        console.error("無法存取 LocalStorage:", e);
+        throw new Error("無法存取瀏覽器本機儲存空間，請檢查隱私權設定後重試。");
+    }
     if (rawData === null || rawData.trim() === '') {
         return {};
     }

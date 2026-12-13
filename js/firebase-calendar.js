@@ -2,6 +2,7 @@ import { cleanEvent, groupEvents, assertRevision, MAX_CHANGES, validDate } from 
 
 // 固定 SDK 版本，維持原生 ES Modules 與免建置部署。
 const SDK = 'https://www.gstatic.com/firebasejs/12.4.0/';
+const SDK_LOAD_TIMEOUT_MS = 10000;
 let appSdk, authSdk, dbSdk, auth, db, collectionRef, unsubscribe, generation = 0, rangeGeneration = 0;
 let onData, onStatus, user, allowed = false, onlineSnapshot = false, lastRange;
 const settings = () => window.CALENDAR_FIREBASE;
@@ -21,6 +22,27 @@ function failure(error) {
     if (error.code === 'permission-denied') return '存取遭拒絕，請確認家庭成員資格及資料庫規則。';
     return error.code ? `雲端操作失敗（${error.code}），請保留輸入後重試。` : error.message;
 }
+async function loadFirebaseSdk(timeoutMs = SDK_LOAD_TIMEOUT_MS) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        throw new Error('offline');
+    }
+    const loadPromise = Promise.all([
+        import(SDK + 'firebase-app.js'),
+        import(SDK + 'firebase-auth.js'),
+        import(SDK + 'firebase-firestore.js')
+    ]);
+    let timerId;
+    const timeoutPromise = new Promise((_, reject) => {
+        timerId = setTimeout(() => reject(new Error('timeout')), timeoutMs);
+    });
+    // 防止逾時後原始動態 import 才拒絕而產生未攔截的 Promise 拒絕
+    loadPromise.catch(() => {});
+    try {
+        return await Promise.race([loadPromise, timeoutPromise]);
+    } finally {
+        clearTimeout(timerId);
+    }
+}
 export async function initializeCloud(dataCallback, statusCallback) {
     onData = dataCallback; onStatus = statusCallback;
     status('登入服務載入中…');
@@ -28,9 +50,17 @@ export async function initializeCloud(dataCallback, statusCallback) {
     if (!/^[\w-]{1,100}$/.test(config.familyId) || !['apiKey', 'authDomain', 'projectId', 'appId'].every(key => config.config?.[key])) {
         throw new Error('Firebase 尚未設定完成；為保護資料，不會自動切換成本機模式。');
     }
-    [appSdk, authSdk, dbSdk] = await Promise.all([
-        import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')
-    ]);
+    try {
+        [appSdk, authSdk, dbSdk] = await loadFirebaseSdk();
+    } catch (error) {
+        auth = null; db = null; collectionRef = null; allowed = false; onlineSnapshot = false;
+        const reason = error?.message === 'timeout'
+            ? '雲端登入服務連線逾時，已降級為本機離線檢視；恢復網路後請重新整理。'
+            : '目前離線或無法連線雲端服務，已降級為本機離線檢視；恢復網路後請重新整理。';
+        console.warn('Firebase SDK 載入失敗，已降級為離線檢視：', error);
+        status(reason);
+        return { offlineFallback: true, reason };
+    }
     const app = appSdk.initializeApp(config.config, 'family-calendar');
     auth = authSdk.getAuth(app);
     db = dbSdk.initializeFirestore(app, { localCache: dbSdk.memoryLocalCache() });
