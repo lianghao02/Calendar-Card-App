@@ -3,53 +3,56 @@
 ## 核心元資料 (Metadata)
 - **Repository**：lianghao02/Calendar-Card-App
 - **Branch**：main
-- **Commit SHA**：`072493a` 之後之 `v1.3.3` 發布提交（已發布 `v1.3.3`；前輪 `v1.3.2`／`v1.3.1` 基準 `e6d7edb`）
+- **Commit SHA**：`1dafee1`（繼 `v1.3.3` `aabcc33` 後之 iOS 安全區、觸控熱區與離線／儲存容錯修補）
 - **Skill Version**：v1.0.0
-- **Task Type**：RELEASE
+- **Task Type**：FIX / HANDOFF
 - **Local Path Hint**：11_Calendar-Card-App
 
 ---
 
-2026-11-22 同步：`v1.3.2`（`655b23a`，離線快取與互動修補）及 `2026-11-22` 暖紙手帳 Design Tokens／PWA 主題色對齊（`046f372`）均已提交至 `main`；真實手機端已安裝 PWA 的離線更新驗收仍待實機補齊。以下保留 `v1.3.1` 詳細修訂紀錄。
-
-P26-10-22：使用者已授權提交與發布。此提交包含本輪已驗證的修正及 v1.3.1 版本更新。Tag、Release、部署與最終同步結果統一見控制中心 `docs/audit-release-20261022.md`，不得依提交前記錄重做修復。
+## 目前狀態
+可交付（`1dafee1` 已提交並推送至 `origin/main`；最新 `npm test` 29/29 通過、暖紙手帳 Design Tokens 跨專案驗證通過；真實手機端已安裝 PWA 之離線更新與 Firebase 實機登入驗收仍保留為已知限制）。
 
 ## 本輪目標
-修正 Service Worker 啟用時刪除同來源其他專案快取。
+對齊 2026-11-22～2026-12-13 最新提交實況（`046f372`、`aabcc33` v1.3.3、`1dafee1`）並更新過時之 `AGENTS.md` 與本交接檔。
 
 ## 基準與已確認事實 (Baseline & Confirmed Facts)
-起始為上述分支／SHA，工作目錄乾淨。只修改本輪已重現問題；19 排除。
+- `v1.3.3`（`aabcc33`）：完成 `design-system/mobile-series` 暖紙手帳觸感系對齊（寶藍 `#2563EB`／暖紙底 `#FAF5E8`）、PWA 主題色與 Build 41 快取更新；Firebase 家庭專案 `calendar-family-lianghao02`（`asia-east1`）與正式規則已上線，原 GitHub Pages 已轉導至 Firebase Hosting。
+- `1dafee1`（2026-12-13）：補齊 iOS 安全區與觸控熱區，並強化 `sw.js` 離線快取、`js/api.js`／`js/firebase-calendar.js`／`js/legacy-api.js` 與本機 `localStorage` 容錯（`index.html`、`style.css`、`sw.js` 與相關 JS 模組）。
 
 ## 已完成 (Completed)
-activate 只刪除符合本專案 CACHE_PREFIX 且不是目前 CACHE_NAME 的舊快取；保留其他專案與目前版本。新增以實際 Service Worker activate 處理器執行的回歸案例，並納入 npm test。
+- 修正 `AGENTS.md` 過時內容（由舊莫蘭迪與遷移前規則更新為現行暖紙手帳系列、Firebase 正式上線與 PWA／SW 隔離邊界，並補齊 `npm test`、`npm run test:rules` 與 `validate-tokens.mjs` 驗證指令）。
+- 整理並校準 `HANDOFF.md`（移除過時 `v1.3.1` 片段與筆誤，對齊 `1dafee1` 與三色問題分級）。
 
 ## 異動檔案 (Changed Files)
-sw.js、tests/service-worker.test.*、HANDOFF.md。
+- 本輪治理同步：`AGENTS.md`、`HANDOFF.md`（前筆功能修復 `1dafee1` 異動：`index.html`、`style.css`、`sw.js`、`js/api.js`、`js/app.js`、`js/firebase-calendar.js`、`js/legacy-api.js`）。
 
 ## 刻意未修改 (Do Not Do / Deliberately Omitted)
-未修改使用者原始資料、全域規則、其他工作階段成果或既有發布包。依本輪授權提交與部署。
+- 未更動 Firebase 安全規則、正式雲端資料、既有部署包或業務程式邏輯。
 
 ## 尚未完成 (Remaining Work)
-- **P1 (阻斷/必須)**：本機修正無已知阻斷。
-- **P2 (重要/當次)**：發布前依下列限制補必要實測；本輪尚未部署。
-- **P3 (改善建議/暫緩)**：本機修正尚未部署；真實手機已安裝 PWA 的更新／離線驗收仍待執行。 Firebase 規則、登入及雲端資料未修改或重新驗證。
+- **🔴 阻斷（必須修）**：無。
+- **🟡 重要（當次修正）**：無。
+- **🟢 改善建議（暫緩）**：真實手機（iOS / Android）已安裝 PWA 的離線更新與 Firebase 正式登入端到端驗收仍待實機補齊；後續若要為 `1dafee1` 同步更新 Firebase Hosting／Release 版本號，可再走 RELEASE 流程。
 
 ## 驗證結果 (Validation)
 ### 已執行測試與結果
-原始版本隔離測試失敗；修正後完整 npm test 22/22 通過。
+- `npm test`（`scripts/check.mjs`＋`node --test tests/*.test.mjs`）：PASS（`29/29` 通過）。
+- `powershell -ExecutionPolicy Bypass -File scripts\qa.ps1`：PASS（`git diff --check` 與敏感值掃描通過）。
+- `node design-system/mobile-series/scripts/validate-tokens.mjs`：PASS（`11_Calendar-Card-App` canvas/ink/accent/manifest 全數對齊）。
 ### 尚未驗證項目
-本機修正尚未部署；真實手機已安裝 PWA 的更新／離線驗收仍待執行。 Firebase 規則、登入及雲端資料未修改或重新驗證。
+- 真實手機已安裝 PWA 的更新／離線實機驗收；本輪未重跑 Firebase Emulator 規則測試（規則檔未變更）或重新部署 Firebase Hosting。
 ### 已知風險 (Known Risks)
-原始碼修正不會自動更新線上服務、已安裝 PWA 或舊下載包。
+- 原始碼修補（`1dafee1`）須經正式部署才會反映到 Firebase Hosting 與既有已安裝 PWA。
 
 ## Git 狀態
-- Commit：本輪修正與發布準備合併為獨立提交；實際 SHA 見 Git 與中央發布報告。
-- Push：使用者已授權，本提交後執行並核對。
-- Working Tree：提交後確認 Clean；不包含被忽略的成品與測試環境。
-- Branch：main。
+- Commit：功能基線 `1dafee1`（本輪治理文件修訂已提交並推送至 `origin/main`）
+- Push：是
+- Working Tree：Clean
+- Branch：main
 
 ## 下一步建議動作 (Next Recommended Action)
-核對中央 `docs/audit-release-20261022.md` 的實際發布結果；成功後停止擴大修改，僅保留已註明的人工驗收。
+後續若需將 `1dafee1` 推送上線至 Firebase Hosting，再依 `FIREBASE_SETUP.md` 執行部署與實機驗收。
 
 ## 發布狀態 (Release Status)
-使用者已授權本輪發布；產品版本與實際 Release／部署核對結果以中央發布報告為準。人工驗收缺口不冒充通過。
+最近正式版為 `v1.3.3`；`1dafee1` 修補已入 `main`，尚未另行升版發布。
